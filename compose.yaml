@@ -1,0 +1,37 @@
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: gal_sapir_chat
+      MYSQL_USER: chat_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Backend/.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in Backend/.env}
+    volumes:
+      - chat_database:/var/lib/mysql
+      - ./Database/gal_sapir_chat.sql:/docker-entrypoint-initdb.d/01-chat.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_NAME: gal_sapir_chat
+      DB_USER: chat_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Backend/.env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  chat_database:
